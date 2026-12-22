@@ -1,94 +1,108 @@
-# vuwex
+# cucim
 
-vuwex is a lightweight python git helper focused on tree depth with deterministic output and zero external runtime dependencies.
+A compact TypeScript utility that scores changelogs against version numbers, producing results you can keep in Git and compare.
 
-## Overview
+cucim: TypeScript scorer relating changelogs to release numbers
 
-vuwex: compact git utility for tree depth (python). Designed for automated pipelines, CI checks, and local developer workflows.
 
-## Documentation
+## Further material
 
-- [Usage Guide](./USAGE.md)
-- [Design Notes](./DESIGN.md)
+- [Operating guide](./USAGE.md) - switches and status values
+- [Rationale](./DESIGN.md) - coverage and report layout
+- [Asked often](./FAQ.md) - on changelog scoring
+- [Version notes](./CHANGELOG.md) - what differs per release
+- [Worked samples](./EXAMPLES.md) - files beside their results
+- [Built versions](../../releases) and the [wiki pages](../../wiki)
 
-## Features
+## Setting up
 
-- Deterministic `tree-depth` processing with zero external runtime dependencies.
-- Clean exit codes and structured output suitable for piping.
-- Minimal footprint for `git` diagnostics.
+```sh
+npm i github:gomyx/cucim
+```
 
-## Architecture
+Single file, standard library only. Any Node from 20 upward is fine.
 
-The core implementation lives in `main.py` and exposes a single entry point for `tree-depth` inspection.
+## Invocation
 
-### tree-depth check (680)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+```sh
+npx cucim sample.semver
+```
 
-### tree-depth check (784)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+From code:
 
-### tree-depth check (888)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+```ts
+import { run as score } from "./index";
 
-### tree-depth check (992)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+process.exitCode = score(["--fail-fast", "releases.semver"]);
+```
 
-### tree-depth check (1096)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+Exit codes: 0 clean, 1 findings, 2 unreadable input.
 
-### tree-depth check (1201)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Command options
 
-### tree-depth check (1306)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+| Option | Effect |
+|---|---|
+| `--silent` | suppress output; rely on the exit code |
+| `--write` | save a repaired copy as <input>.fixed |
+| `--fail-fast` | quit on the earliest issue |
+| `--format ndjson` | each issue becomes its own JSON record |
+| `--limit N` | examine no more than N entries |
 
-### tree-depth check (1411)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Motivation
 
-### tree-depth check (1516)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+Some context. Caret ranges treat 0.x versions differently from 1.x and above. Also, tags often begin with v although the formal SemVer syntax has no such letter.
 
-### tree-depth check (1621)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Problems it spots
 
-### tree-depth check (1726)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+- Whatever trails the plus sign never changes which release ranks higher.
+- A candidate precedes the finished version that shares its three core numbers.
+- After the hyphen, digit fields order by value and word fields by alphabet.
+- A numeric component padded with zero makes the string invalid.
 
-### tree-depth check (1831)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Asked and answered
 
-### tree-depth check (1936)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+**Does it edit the file I give it?**
+Never. `--write` creates a separate file and leaves the original alone.
 
-### tree-depth check (2041)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+**Is there a size ceiling?**
+Entries are read singly, therefore disk capacity matters long before memory.
 
-### tree-depth check (2146)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+**What is the point of a single module?**
+Copying it into your repository is easy, and reading it through takes minutes.
 
-### tree-depth check (2251)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+**Can it sit in a shell pipeline?**
+Mostly that is how it gets used. Branch on the status value or read the NDJSON records.
 
-### tree-depth check (2356)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
 
-### tree-depth check (2461)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Helping out
 
-### tree-depth check (2566)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+Reports with a minimal version string that triggers the fault are handled first.
 
-### tree-depth check (2671)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Notes on version strings
 
-### tree-depth check (2776)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+Caret constraints are far narrower while the leading digit is still zero. The v seen on Git tags is a habit, not part of the specification. Build information after + plays no role when ordering releases. Candidates always rank below their own final release. Numbers after the hyphen are ordered numerically, words as text. Zeros used as padding are forbidden in numeric positions.
 
-### tree-depth check (2881)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Example report
 
-### tree-depth check (2986)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+```
+cucim [repair] version #1: caret ranges treat 0.x versions differently from 1.x and abo
+cucim [note] version #2: a leading v is common in tags but not part of the semver gra
+cucim [repair] version #3: build metadata after + is ignored for precedence
+cucim [repair] version #4: pre-release versions sort before the release with the same c
+cucim [repair] version #5: numeric pre-release identifiers compare numerically, others 
+cucim [pass] version #6: leading zeros in numeric fields are invalid
+cucim [repair] version #7: caret ranges treat 0.x versions differently from 1.x and abo
+cucim [repair] version #8: a leading v is common in tags but not part of the semver gra
+```
 
-### tree-depth check (3091)
-Validates `git` invariants for `vuwex` with predictable, repeatable bounds.
+## Verification
+
+Each check owns a sample in tests/ with its expected output, matched byte for byte. One more sample is added per repaired defect.
+
+## Choices made
+
+Findings go to stdout, diagnostics to stderr. Results keep a fixed order, so reruns match. Everything is set on the command line.
+
+## Releases
+
+- v0.1.0: the first tag.
